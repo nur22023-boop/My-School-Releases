@@ -1,0 +1,28 @@
+name: Publish APK to Release
+on:
+  push:
+    branches:
+      - 'upload/*'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(cat version.txt | tr -d '[:space:]')
+          NOTES=$(cat notes.txt)
+          if gh release view "$VER" >/dev/null 2>&1; then
+            gh release upload "$VER" app-debug.apk --clobber
+          else
+            gh release create "$VER" app-debug.apk --title "My School $VER" --notes "$NOTES"
+          fi
+      - name: Delete temporary upload branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git push origin --delete "${GITHUB_REF_NAME}" || true
